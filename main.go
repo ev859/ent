@@ -8,11 +8,17 @@
 //
 // Usage:
 //
-//	ent [-c /path/to/config.yaml] [-v]
+//	ent [-c /path/to/config.yaml] [-t] [-v]
 //
 // By default the configuration is read from /etc/ent.yaml; -c overrides the
 // path. A message about where the configuration was read from is written to
 // stderr.
+//
+// With -t the program only checks the configuration file it would normally
+// use (the -c path when given, otherwise /etc/ent.yaml), reports the result
+// on stderr and exits without running any tests. A missing default config
+// file is an error in this mode; exit code is 2 on any config error, 0 when
+// the configuration is valid.
 //
 // All program status output goes to stderr; stdout carries only the final
 // report (meant to be captured and mailed when tests cross warning or error
@@ -43,14 +49,23 @@ func main() {
 	var (
 		cfgPath string
 		verbose bool
+		testCfg bool
 	)
 	flag.StringVar(&cfgPath, "c", "", fmt.Sprintf("path to config file (default %s)", defaultConfigPath))
 	flag.BoolVar(&verbose, "v", false, "verbose: include all hosts in the report, not just failed ones")
+	flag.BoolVar(&testCfg, "t", false, "check the configuration and exit without running any tests")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: %s [-c config.yaml] [-v]\n", os.Args[0])
+		fmt.Fprintf(os.Stderr, "usage: %s [-c config.yaml] [-t] [-v]\n", os.Args[0])
 		flag.PrintDefaults()
 	}
 	flag.Parse()
+
+	// -t: validate only the config file that would normally be used
+	// (-c path when given, otherwise the default config) and exit.
+	if testCfg {
+		checkConfig(cfgPath)
+		os.Exit(0)
+	}
 
 	cfg := loadConfigOrDie(cfgPath)
 	interactive := isInteractive()
@@ -131,6 +146,26 @@ func loadConfigOrDie(path string) *Config {
 func fatal(err error) {
 	fmt.Fprintf(os.Stderr, "ent: %v\n", err)
 	os.Exit(2)
+}
+
+// checkConfig validates the config that a normal run would use (-c path when
+// given, otherwise the default config) and reports the result on stderr.
+// Unlike a normal run, a missing default config file is treated as an error:
+// -t is meant to genuinely check a file. Errors exit 2.
+func checkConfig(cfgPath string) {
+	path := cfgPath
+	if path == "" {
+		path = defaultConfigPath
+	}
+	cfg, err := LoadConfig(path)
+	if err != nil {
+		fatal(err)
+	}
+	hosts := 0
+	for _, g := range cfg.Groups {
+		hosts += len(g.Hosts)
+	}
+	fmt.Fprintf(os.Stderr, "ent: config %s: OK (%d groups, %d hosts)\n", path, len(cfg.Groups), hosts)
 }
 
 // ---------------------------------------------------------------------------

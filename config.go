@@ -113,7 +113,7 @@ func DefaultConfig() *Config {
 func LoadConfig(path string) (*Config, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("cannot read config %s: %w", path, err)
 	}
 	cfg := DefaultConfig()
 	if err := cfg.parse(string(data)); err != nil {

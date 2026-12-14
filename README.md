@@ -3,12 +3,16 @@
 `ent` runs ICMP ping tests (plus optional DNS resolution checks) against the
 hosts defined in a YAML config, in parallel, with global packet rate limiting.
 
-    ent [-c /path/to/config.yaml] [-v]
+    ent [-c /path/to/config.yaml] [-t] [-v]
 
 * Config is read from `/etc/ent.yaml` unless `-c <path>` is given. Where the
   config was read from is reported on stderr. If `/etc/ent.yaml` does not
   exist the built-in defaults (the top section of `config_example.yaml`) are
   used.
+* `-t` only checks the configuration file that would normally be used (the
+  `-c` path when given, otherwise `/etc/ent.yaml`), prints the result on
+  stderr and exits without running tests. A missing default config file is
+  an error in this mode; exit code is 2 on any config problem, 0 when valid.
 * **stdout** contains only the final report (it is meant to be captured and
   mailed when tests cross warning/error thresholds). Everything else — config
   notices, per-test messages, progress — goes to stderr.
