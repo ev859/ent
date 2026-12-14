@@ -1,0 +1,91 @@
+# Copyright (c) 2026 Ewa Prycka
+# SPDX-License-Identifier: MIT
+#
+# Use of this source code is governed by an MIT-style license that can be
+# found in the LICENCE file in the root directory of this source tree.
+
+
+#default config values
+max_parallel_tests: 8 # int
+max_global_icmp_packets_per_second: 10 # int
+# these warning are per test
+test_packet_loss_warning_threshold_percent: 0.5 # float
+test_packet_loss_error_threshold_percent: 1.0 # float
+test_packet_loss_count_warning_percent: 1 # int
+test_packet_loss_count_error_percent: 1 # int
+test_max_packet_latency_warning_threshold_percent_ms: 25  # int
+test_max_packet_latency_error_threshold_percent_ms:   50 # int
+test_avg_packet_latency_warning_threshold_percent_ms: 25  # int
+test_avg_packet_latency_error_threshold_percent_ms:   50 # int
+
+test_dns_resolution_timeout_ms: 1000 # int
+test_dns_resolution_time_warning_ms: 100 # int
+test_dns_resolution_time_error_ms: 250 # int
+test_retry_on_dns_failure_count: 0 # int, number of retries
+
+default_test_ping_count: 30 # int
+default_test_ping_interval_ms: 1000 # int
+
+
+test_groups: # limit max ammount of groups to 256
+  - group1: "basic ip tests" # group with description
+    # limit ammount of hosts in group to 1024
+    - host: "basic ipv4 only host test"
+      IPv4: 1.1.1.1
+    - host: "basic ipv6 only host test"
+      IPv6: 2606:4700:4700::1111
+    - host: "basic dualstack host test"
+      IPv4: 1.1.1.1
+      IPv6: 2606:4700:4700::1111
+  # range should fail if range contains more than 1024 IPs from single address family 
+  - group2: "basic ip tests with ranges"
+    - host: "ipv4 only test with ip range" 
+      IPv4: 127.0.0.3-4
+    - host: "basic ipv6 only host test"
+      IPv6: 2606:4700:4700::1110-1111
+    - host: "basic dualstack host test"
+      IPv4: 1.1.1.250-251
+      IPv6: 2606:4700:4700::1110-1111
+    - host: "adbanced dualstack range test"
+      IPv4: 1.1.1.250-1.1.2.2
+      IPv6: 2001:db8::1:fffe-2001:db8::2:2
+  - group3: "ip_subnet tests"
+    - host: "ipv4 only test with ip range" 
+      IPv4: 127.0.0.0/30
+    - host: "basic ipv6 only host test"
+      IPv6: 2001:db8::/126
+    - host: "basic dualstack host test"
+      IPv4: 127.0.0.0/30
+      IPv6: 2001:db8::/126
+  - group4-dns: "host with dns tests"
+    - host: "ipv4 only test with dns resolution"
+      domain: "google.com"
+      dns_disable_IPv4: false
+      dns_disable_IPv6: true
+    - host: "ipv6 only test with dns resolution"
+      domain: "google.com"
+      dns_disable_IPv4: true
+      dns_disable_IPv6: false
+    - host: "dualstack test with dns resolution"
+      domain: "google.com"
+    - host: "dualstack test with dns resolution"
+      domain: "google.com"
+    # invalid configuration
+    #- host: "dualstack test with dns resolution"
+    #  domain: "google.com"
+    #  dns_disable_IPv4: true
+    #  dns_disable_IPv6: true
+  - group5: "misc options"
+    - host: "dualstack test with dns resolution options"
+      domain: "google.com"
+      dns_timeout_ms: 100
+      dns_retry_count: 2
+    - host: "dualstack test with custom ping count"
+      domain: "google.com"
+      ping_count: 100
+    - host: "dualstack test with dns resolution time check"
+      domain: "google.com"
+      test_dns_resolution_time_warning_ms: 100
+      test_dns_resolution_time_error_ms: 250
+      test_dns_resolution_timeout_ms: 500
+      custom_dns_server: 1.1.1.1
